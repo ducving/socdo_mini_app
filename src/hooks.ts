@@ -83,14 +83,17 @@ export function useAddToCart(product: Product) {
   }, [setCart]);
 
   const currentCartItem = useMemo(
-    () => cart.find((item) => {
-      // So khớp cả product.id và variant_id/phanloai_id (nếu có)
-      if (item.product.id !== product.id) return false;
-      // So khớp variant_id (ưu tiên) hoặc phanloai_id (backward compatible)
-      const itemVariantId = item.product.variant_id ?? item.product.phanloai_id ?? null;
-      const productVariantId = product.variant_id ?? product.phanloai_id ?? null;
-      return itemVariantId === productVariantId;
-    }),
+    () =>
+      cart.find((item) => {
+        // So khớp cả product.id và variant_id/phanloai_id (nếu có)
+        if (item.product.id !== product.id) return false;
+        // So khớp variant_id (ưu tiên) hoặc phanloai_id (backward compatible)
+        const itemVariantId =
+          item.product.variant_id ?? item.product.phanloai_id ?? null;
+        const productVariantId =
+          product.variant_id ?? product.phanloai_id ?? null;
+        return itemVariantId === productVariantId;
+      }),
     [cart, product.id, product.variant_id, product.phanloai_id]
   );
 
@@ -100,8 +103,8 @@ export function useAddToCart(product: Product) {
   ) => {
     // Sử dụng product từ options nếu có, nếu không dùng product từ hook
     const productToUse = options?.product || product;
-    
-    console.log('🛒 [HOOKS] addToCart called:', {
+
+    console.log("🛒 [HOOKS] addToCart called:", {
       productId: productToUse.id,
       variantId: productToUse.variant_id,
       phanloaiId: productToUse.phanloai_id,
@@ -110,25 +113,27 @@ export function useAddToCart(product: Product) {
       productFromOptions: !!options?.product,
       productToUse: productToUse,
     });
-    
+
     // Helper function để tạo itemKey từ product
     const getCartItemKey = (prod: Product) => {
       const variantId = prod.variant_id ?? prod.phanloai_id ?? null;
       return variantId ? `${prod.id}-${variantId}` : `${prod.id}`;
     };
-    
+
     // Flag để track xem có thực sự thêm/cập nhật vào giỏ hàng không
     let actuallyAddedToCart = false;
     let shouldRemoveFromSelected = false;
-    
+
     setCart((prevCart) => {
       const newCart = [...prevCart];
       // Tìm item có cùng product.id và variant_id/phanloai_id (nếu có)
       const currentItem = newCart.find((i) => {
         if (i.product.id !== productToUse.id) return false;
         // So khớp variant_id (ưu tiên) hoặc phanloai_id (backward compatible)
-        const itemVariantId = i.product.variant_id ?? i.product.phanloai_id ?? null;
-        const productVariantId = productToUse.variant_id ?? productToUse.phanloai_id ?? null;
+        const itemVariantId =
+          i.product.variant_id ?? i.product.phanloai_id ?? null;
+        const productVariantId =
+          productToUse.variant_id ?? productToUse.phanloai_id ?? null;
         return itemVariantId === productVariantId;
       });
 
@@ -153,7 +158,9 @@ export function useAddToCart(product: Product) {
       let maxStock: number | undefined;
       if (productToUse.variant_id && productToUse.variants) {
         // Nếu có variant_id, lấy stock từ variant
-        maxStock = productToUse.variants.find(v => v.id === productToUse.variant_id)?.stock;
+        maxStock = productToUse.variants.find(
+          (v) => v.id === productToUse.variant_id
+        )?.stock;
       } else {
         // Nếu không có variant, lấy stock từ product
         maxStock = productToUse.stock;
@@ -161,13 +168,14 @@ export function useAddToCart(product: Product) {
 
       // Kiểm tra và giới hạn số lượng theo stock
       let finalQuantity = newQuantity;
-      const isExceedingStock = maxStock !== undefined && finalQuantity > maxStock;
-      
+      const isExceedingStock =
+        maxStock !== undefined && finalQuantity > maxStock;
+
       if (isExceedingStock) {
         // Nếu số lượng vượt quá stock: LUÔN chỉ hiển thị lỗi, KHÔNG hiển thị success
         toast.error(`Số lượng tối đa là ${maxStock}`);
         actuallyAddedToCart = false; // Đánh dấu KHÔNG hiển thị success toast
-        
+
         if (!currentItem) {
           // Nếu sản phẩm chưa có trong giỏ hàng: KHÔNG thêm vào
           return prevCart; // Không thay đổi giỏ hàng
@@ -182,29 +190,39 @@ export function useAddToCart(product: Product) {
 
       if (finalQuantity <= 0) {
         // Xóa sản phẩm nếu số lượng <= 0
-        console.log('[HOOKS] Đang xóa sản phẩm khỏi giỏ hàng:', {
+        console.log("[HOOKS] Đang xóa sản phẩm khỏi giỏ hàng:", {
           productId: productToUse.id,
           variantId: productToUse.variant_id ?? productToUse.phanloai_id,
           currentCartLength: newCart.length,
         });
-        
+
         const index = newCart.findIndex((i) => {
           if (i.product.id !== productToUse.id) return false;
-          const itemVariantId = i.product.variant_id ?? i.product.phanloai_id ?? null;
-          const productVariantId = productToUse.variant_id ?? productToUse.phanloai_id ?? null;
+          const itemVariantId =
+            i.product.variant_id ?? i.product.phanloai_id ?? null;
+          const productVariantId =
+            productToUse.variant_id ?? productToUse.phanloai_id ?? null;
           return itemVariantId === productVariantId;
         });
-        
+
         if (index > -1) {
-          console.log('[HOOKS] ✅ Tìm thấy item tại index:', index, 'Đang xóa...');
+          console.log(
+            "[HOOKS] ✅ Tìm thấy item tại index:",
+            index,
+            "Đang xóa..."
+          );
           newCart.splice(index, 1);
-          console.log('[HOOKS] ✅ Đã xóa. Cart mới có', newCart.length, 'items');
+          console.log(
+            "[HOOKS] ✅ Đã xóa. Cart mới có",
+            newCart.length,
+            "items"
+          );
           shouldRemoveFromSelected = true;
         } else {
-          console.warn('[HOOKS] ⚠️ Không tìm thấy item để xóa:', {
+          console.warn("[HOOKS] ⚠️ Không tìm thấy item để xóa:", {
             productId: productToUse.id,
             variantId: productToUse.variant_id ?? productToUse.phanloai_id,
-            cartItems: newCart.map(i => ({
+            cartItems: newCart.map((i) => ({
               productId: i.product.id,
               variantId: i.product.variant_id ?? i.product.phanloai_id,
             })),
@@ -229,11 +247,11 @@ export function useAddToCart(product: Product) {
       const itemKey = getCartItemKey(productToUse);
       setSelectedIds((prevIds) => prevIds.filter((id) => id !== itemKey));
     }
-    
+
     // Tự động thêm vào selectedIds khi thêm/cập nhật sản phẩm vào giỏ hàng
     if (actuallyAddedToCart) {
       const itemKey = getCartItemKey(productToUse);
-      
+
       // Chỉ thêm vào selectedIds nếu chưa có
       setSelectedIds((prevIds) => {
         if (!prevIds.includes(itemKey)) {
@@ -353,12 +371,13 @@ export function useRouteHandle() {
 export function useCheckoutCart() {
   const cart = useAtomValue(cartState);
   const selectedIds = useAtomValue(selectedCartItemIdsState);
-  
+
   // Helper function để tạo itemKey từ cart item
-  const getCartItemKey = (item: typeof cart[0]) => {
-    const variantId = item.product.variant_id ?? item.product.phanloai_id ?? null;
+  const getCartItemKey = (item: (typeof cart)[0]) => {
+    const variantId =
+      item.product.variant_id ?? item.product.phanloai_id ?? null;
     return variantId ? `${item.product.id}-${variantId}` : `${item.product.id}`;
   };
-  
+
   return cart.filter((item) => selectedIds.includes(getCartItemKey(item)));
 }

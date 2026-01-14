@@ -13,6 +13,7 @@ import voucherIcon from "@/img/voucher.png";
 import Icon1 from "@/img/icon1.jpg";
 import Icon2 from "@/img/icon2.jpg";
 import Icon3 from "@/img/icon3.jpg";
+import FlashSaleGrid from "@/components/flash-sale-grid";
 
 // ===== Icon components =====
 const FlashSaleIcon = () => (
@@ -48,62 +49,6 @@ const Icon31 = () => (
 const OrdersIcon = () => (
   <img src={dhIcon} alt="Orders" className="w-[35px] h-[35px] object-contain" />
 );
-
-// ===== Countdown hook =====
-function useCountdown(timeRemaining?: number) {
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-
-  useEffect(() => {
-    if (!timeRemaining) return;
-
-    const totalSeconds = Math.max(0, Math.floor(timeRemaining));
-    setTimeLeft({
-      days: Math.floor(totalSeconds / 86400),
-      hours: Math.floor((totalSeconds % 86400) / 3600),
-      minutes: Math.floor((totalSeconds % 3600) / 60),
-      seconds: totalSeconds % 60,
-    });
-
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        let { days, hours, minutes, seconds } = prev;
-
-        if (seconds > 0) seconds--;
-        else if (minutes > 0) {
-          minutes--;
-          seconds = 59;
-        } else if (hours > 0) {
-          hours--;
-          minutes = 59;
-          seconds = 59;
-        } else if (days > 0) {
-          days--;
-          hours = 23;
-          minutes = 59;
-          seconds = 59;
-        } else clearInterval(interval);
-
-        return { days, hours, minutes, seconds };
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [timeRemaining]);
-
-  const formatTime = (num: number) => num.toString().padStart(2, "0");
-
-  return {
-    days: timeLeft.days,
-    hours: formatTime(timeLeft.hours),
-    minutes: formatTime(timeLeft.minutes),
-    seconds: formatTime(timeLeft.seconds),
-  };
-}
 
 // ===== FlashSale component =====
 export default function FlashSale() {
@@ -149,11 +94,7 @@ export default function FlashSale() {
     };
   }, []);
 
-  // Active flash sale
-  const activeFlashSale = flashSales.find((fs) => fs.deal_status === "active");
-
   // Countdown
-  const globalCountdown = useCountdown(activeFlashSale?.time_remaining);
 
   return (
     <div>
@@ -244,44 +185,9 @@ export default function FlashSale() {
               <span className="text-orange-500">SALE</span>
             </h2>
           </div>
-
-          {activeFlashSale ? (
-            <div>
-              {/* Countdown */}
-              <div className="flex items-center gap-2 bg-white text-red-600 px-3 py-1.5 rounded-lg">
-                <span className="text-sm font-semibold">
-                  {globalCountdown.days > 0 && `${globalCountdown.days} ngày `}
-                  {globalCountdown.hours}:{globalCountdown.minutes}:
-                  {globalCountdown.seconds}
-                </span>
-              </div>
-
-              {/* Danh sách sản phẩm */}
-              {activeFlashSale.products &&
-              activeFlashSale.products.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  {activeFlashSale.products.map((product, idx) => (
-                    <div key={idx} className="p-2 bg-white rounded shadow">
-                      <div>Màu: {product.color}</div>
-                      <div>Size: {product.size}</div>
-                      <div>Giá: {product.gia}</div>
-                      <div>Số lượng: {product.so_luong}</div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-sm text-subtitle mt-2">
-                  Hiện chưa có sản phẩm trong flash sale
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="text-sm text-subtitle">
-              Hiện không có flash sale nào
-            </div>
-          )}
         </div>
       </div>
+      <FlashSaleGrid flashSales={flashSales} />
     </div>
   );
 }

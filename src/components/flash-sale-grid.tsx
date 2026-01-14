@@ -1,52 +1,109 @@
-import { Product } from "@/types";
-import FlashSaleItem from "./flash-sale-item";
-import { HTMLAttributes, useMemo } from "react";
-// Swiper
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay } from "swiper/modules";
-import "swiper/css";
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import { FlashSale as FlashSaleType } from "@/api/service/flash-sale.service";
+import { Sliders } from "lucide-react";
 
-export interface FlashSaleGridProps extends HTMLAttributes<HTMLDivElement> {
-  products: Product[];
-  replace?: boolean;
-  onLoadMore?: () => void;
-  hasMore?: boolean;
-  loading?: boolean;
+// Countdown hook
+function useCountdown(targetTime?: number) {
+  const [timeLeft, setTimeLeft] = React.useState({
+    days: 0,
+    hours: "00",
+    minutes: "00",
+    seconds: "00",
+  });
+
+  React.useEffect(() => {
+    if (!targetTime) return;
+
+    const update = () => {
+      const now = Math.floor(Date.now() / 1000);
+      const diff = targetTime - now;
+
+      if (diff <= 0) return;
+
+      const days = Math.floor(diff / 86400);
+      const hours = Math.floor((diff % 86400) / 3600)
+        .toString()
+        .padStart(2, "0");
+      const minutes = Math.floor((diff % 3600) / 60)
+        .toString()
+        .padStart(2, "0");
+      const seconds = (diff % 60).toString().padStart(2, "0");
+
+      setTimeLeft({ days, hours, minutes, seconds });
+    };
+
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [targetTime]);
+
+  return timeLeft;
 }
 
-export default function FlashSaleGrid({
-  products,
-  replace,
-  className,
-  onLoadMore,
-  hasMore,
-  loading,
-  ...props
-}: FlashSaleGridProps) {
-  // Memoize products để tránh re-render không cần thiết
-  const memoizedProducts = useMemo(() => products, [products]);
+interface FlashSaleGridProps {
+  flashSales: FlashSaleType[];
+}
+const FlashSaleGrid: React.FC<FlashSaleGridProps> = ({ flashSales }) => {
+  const navigate = useNavigate();
 
   return (
-    <div>
-      <div className={`  pb-2 bg-pink-50 ${className}`} {...props}>
-        <Swiper
-          slidesPerView={2}
-          spaceBetween={12}
-          grabCursor
-          modules={[Autoplay]}
-          autoplay={{
-            delay: 2000,
-            disableOnInteraction: false,
-          }}
-          loop={memoizedProducts.length > 2}
-        >
-          {memoizedProducts.map((product) => (
-            <SwiperSlide key={product.id}>
-              <FlashSaleItem product={product} replace={replace} />
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </div>{" "}
+    <div className="p-4 grid grid-cols-2 gap-4">
+      {flashSales
+        .filter((sale) => sale.timeline === "09:00") // 👈 lọc ở đây
+        .map((sale) =>
+          sale.main_products?.map((p) => {
+            const name = p.tieu_de;
+            const image = p.image_url;
+            const priceNew = Number(p.gia_moi);
+            const priceOld = Number(p.gia_cu);
+            const discount = p.discount_percent;
+
+            return (
+              <div
+                key={p.id}
+                className="bg-white rounded-lg shadow p-3 flex flex-col cursor-pointer"
+                onClick={() => navigate(`/san-pham/${p.id}`)}
+              >
+                {/* Image */}
+                <div className="flex justify-center mb-2">
+                  <img
+                    src={image}
+                    alt={name}
+                    className="w-full h-32 object-contain"
+                  />
+                </div>
+
+                {/* Name */}
+                <div className="text-sm font-medium text-gray-800 mb-1 truncate">
+                  {name}
+                </div>
+
+                {/* Price */}
+                <div className="flex items-center gap-2">
+                  <span className="text-red-500 font-bold text-base">
+                    {priceNew.toLocaleString("vi-VN")}₫
+                  </span>
+
+                  {priceOld > 0 && (
+                    <span className="text-gray-400 line-through text-xs">
+                      {priceOld.toLocaleString("vi-VN")}₫
+                    </span>
+                  )}
+                </div>
+
+                {/* Discount */}
+                {discount > 0 && (
+                  <div className="text-xs text-white bg-red-500 px-2 py-1 rounded w-fit mt-1">
+                    Giảm {discount}%
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
     </div>
   );
-}
+};
+
+export default FlashSaleGrid;

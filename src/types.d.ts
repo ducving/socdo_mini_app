@@ -8,27 +8,24 @@ export interface UserInfo {
 }
 
 export interface Product {
-  id: number;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  image: string;
-  category: Category;
-  detail?: string;
-  sizes?: Size[];
-  colors?: Color[];
-  phanloai_id?: number | null; // ID phân loại sản phẩm (variant ID) - deprecated, dùng variant_id
-  variant_id?: number | null; // ID biến thể sản phẩm (variant ID)
-  variants?: ProductVariant[]; // Danh sách variants của sản phẩm
-  stock?: number; // Số lượng tồn kho của sản phẩm (nếu không có variant)
-  warehouse_name?: string; // Tên tỉnh/kho của sản phẩm
-  rating?: {
-    total_reviews: number;
-    average_rating: number;
-  };
-  sales_count?: number; // Số lượng đã bán
-  flash_sale?: boolean; // Sản phẩm có đang trong flash sale không
-  promotion_label?: string; // Nhãn khuyến mãi
+  id: string;
+  tieu_de: string;
+  minh_hoa: string;
+  gia_cu: string;
+  gia_moi: string;
+  gia_cu_formatted: string;
+  gia_moi_formatted: string;
+  discount_percent: number;
+  link: string;
+  shop: string;
+  product_url: string;
+  image_url: string;
+  rating: number;
+  reviews_count: number;
+  sold_count: number;
+  voucher_icon: string;
+  freeship_icon: string;
+  chinhhang_icon: string;
 }
 
 export interface ProductVariantAttribute {
